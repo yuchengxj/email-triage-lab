@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EmailAgent Sidebar</title>
+  <link rel="stylesheet" href="sidebar.css" />
+</head>
+<body>
+  <div class="shell">
+    <div class="header">
+      <h1>EmailAgent</h1>
+      <p>Focused on the Gmail thread you currently have open.</p>
+    </div>
+    <div class="meta">
+      <span class="pill" id="provider-pill">Provider: loading</span>
+      <span class="pill" id="thread-pill">Current thread: waiting</span>
+      <button class="secondary" id="refresh-btn" type="button">Refresh</button>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="content">
+      <section class="summary-panel">
+        <div class="section-title">Email summary</div>
+        <h2 id="email-subject">No email selected</h2>
+        <div class="from" id="email-from"></div>
+        <div class="summary-box" id="email-summary">Open a Gmail thread to generate a summary and draft.</div>
+        <div class="action-list" id="action-items"></div>
+      </section>
+      <section class="draft-panel">
+        <div class="section-title">Suggested reply</div>
+        <input id="draft-subject" placeholder="Draft subject" />
+        <textarea id="draft-body" placeholder="Draft will appear here"></textarea>
+        <div class="actions">
+          <button id="open-gmail-btn" type="button">Open in Gmail</button>
+          <button id="refine-btn" class="warn" type="button">Refine</button>
+          <button id="save-btn" class="secondary" type="button">Save Draft</button>
+        </div>
+      </section>
+    </div>
+    <div class="footer">
+      <div>
+        <div class="label">Refine instruction</div>
+        <textarea id="refine-input" placeholder="Make it shorter and more direct."></textarea>
+      </div>
+      <div>
+        <div class="label">Style summary</div>
+        <div class="style-box" id="style-guide">Not generated yet.</div>
+      </div>
+    </div>
+  </div>
+  <script src="sidebar.js"></script>
+</body>
+</html>

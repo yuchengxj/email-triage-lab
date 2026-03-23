@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "EmailAgent for Gmail",
+  "version": "0.2.0",
+  "description": "Injects an EmailAgent reply sidebar into Gmail and talks to the local EmailAgent backend.",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://mail.google.com/*",
+    "http://127.0.0.1:8080/*",
+    "http://localhost:8080/*"
+  ],
+  "action": {
+    "default_title": "EmailAgent",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://mail.google.com/*"],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["sidebar.html", "sidebar.js", "sidebar.css"],
+      "matches": ["https://mail.google.com/*"]
+    }
+  ]
+}

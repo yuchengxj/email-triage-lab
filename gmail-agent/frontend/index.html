@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EmailAgent Demo</title>
+  <style>
+    :root {
+      --bg: #f0ece2;
+      --panel: rgba(255, 251, 243, 0.95);
+      --ink: #1c1f1a;
+      --muted: #6a675d;
+      --line: #d7cfbf;
+      --accent: #0d5c4f;
+      --accent-2: #c95d3a;
+      --accent-soft: #dbeae5;
+      --warn: #8a3f1d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Georgia", serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 15% 10%, #fff8ea 0, transparent 28%),
+        radial-gradient(circle at 90% 0%, #e4efe9 0, transparent 24%),
+        linear-gradient(180deg, #f8f3e9 0%, var(--bg) 100%);
+    }
+    .shell {
+      display: grid;
+      grid-template-columns: 300px 1fr 360px;
+      gap: 16px;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: var(--panel);
+      box-shadow: 0 20px 45px rgba(61, 46, 18, 0.08);
+      backdrop-filter: blur(10px);
+      overflow: hidden;
+    }
+    .panel-header {
+      padding: 16px 18px 10px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(255,255,255,0.65), rgba(255,255,255,0));
+    }
+    .panel-body {
+      padding: 16px 18px 18px;
+    }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: 28px; }
+    h2 { font-size: 18px; }
+    .muted { color: var(--muted); }
+    .stack { display: grid; gap: 12px; }
+    .email-card {
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fffdf8;
+      cursor: pointer;
+      transition: transform 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+    }
+    .email-card:hover,
+    .email-card.active {
+      transform: translateY(-1px);
+      border-color: var(--accent);
+      box-shadow: 0 10px 24px rgba(13, 92, 79, 0.08);
+    }
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    button {
+      border: 0;
+      border-radius: 999px;
+      background: var(--accent);
+      color: white;
+      padding: 11px 16px;
+      font: inherit;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    button.warn {
+      background: var(--accent-2);
+    }
+    textarea, input {
+      width: 100%;
+      font: inherit;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      background: #fffdf8;
+      color: var(--ink);
+    }
+    textarea { min-height: 180px; resize: vertical; }
+    .email-body {
+      white-space: pre-wrap;
+      line-height: 1.5;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fffdf8;
+    }
+    .email-renderer {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fffdf8;
+      overflow: hidden;
+    }
+    .email-frame {
+      width: 100%;
+      min-height: 420px;
+      border: 0;
+      background: white;
+    }
+    .email-fallback {
+      display: none;
+      white-space: pre-wrap;
+      line-height: 1.5;
+      padding: 14px;
+    }
+    .email-fallback.is-visible {
+      display: block;
+    }
+    .status {
+      min-height: 24px;
+      color: var(--warn);
+      font-size: 14px;
+    }
+    .small { font-size: 13px; }
+    @media (max-width: 1080px) {
+      .shell { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="panel">
+      <div class="panel-header">
+        <h1>EmailAgent</h1>
+        <p class="muted">Inbox demo and Gmail assistant control panel</p>
+      </div>
+      <div class="panel-body">
+        <div class="meta">
+          <span class="pill" id="provider-pill">Provider: loading</span>
+          <button class="secondary" id="refresh-btn">Refresh</button>
+        </div>
+        <div class="stack" id="email-list"></div>
+      </div>
+    </aside>
+
+    <main class="panel">
+      <div class="panel-header">
+        <h2>Email Thread</h2>
+        <p class="muted">Select an email, generate a reply, then save it as a Gmail draft.</p>
+      </div>
+      <div class="panel-body stack">
+        <div class="status" id="status"></div>
+        <div>
+          <div class="meta">
+            <div>
+              <h3 id="email-subject">No email selected</h3>
+              <p class="muted small" id="email-from"></p>
+            </div>
+            <span class="pill" id="thread-pill">Thread: -</span>
+          </div>
+          <div class="email-renderer">
+            <iframe class="email-frame" id="email-frame" sandbox="allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"></iframe>
+            <div class="email-fallback is-visible" id="email-body">Choose an email on the left.</div>
+          </div>
+        </div>
+        <div>
+          <label class="small muted" for="draft-subject">Draft subject</label>
+          <input id="draft-subject" placeholder="Draft subject" />
+        </div>
+        <div>
+          <label class="small muted" for="draft-body">Draft body</label>
+          <textarea id="draft-body" placeholder="Generated draft will appear here"></textarea>
+        </div>
+        <div class="toolbar">
+          <button id="draft-btn">Generate Draft</button>
+          <button class="secondary" id="save-btn">Save Draft</button>
+        </div>
+      </div>
+    </main>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Refine</h2>
+        <p class="muted">Use a chat-style instruction to revise the current draft.</p>
+      </div>
+      <div class="panel-body stack">
+        <div>
+          <label class="small muted" for="refine-input">Instruction</label>
+          <textarea id="refine-input" placeholder="Make it shorter and more direct."></textarea>
+        </div>
+        <div class="toolbar">
+          <button class="warn" id="refine-btn">Refine Draft</button>
+        </div>
+        <div>
+          <label class="small muted">Style summary</label>
+          <div class="email-body" id="style-guide">Not generated yet.</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const state = {
+      emails: [],
+      selectedEmail: null,
+      currentDraft: null,
+    };
+
+    const el = (id) => document.getElementById(id);
+
+    async function api(path, options = {}) {
+      const response = await fetch(path, {
+        headers: { "Content-Type": "application/json" },
+        ...options,
+      });
+      if (!response.ok) {
+        const detail = await response.text();
+        throw new Error(detail || `Request failed: ${response.status}`);
+      }
+      const contentType = response.headers.get("content-type") || "";
+      return contentType.includes("application/json") ? response.json() : response.text();
+    }
+
+    function setStatus(message, isError = false) {
+      const node = el("status");
+      node.textContent = message || "";
+      node.style.color = isError ? "var(--warn)" : "var(--accent)";
+    }
+
+    function renderEmailList() {
+      const container = el("email-list");
+      container.innerHTML = "";
+      state.emails.forEach((email) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "email-card" + (state.selectedEmail?.id === email.id ? " active" : "");
+        card.innerHTML = `
+          <div class="meta">
+            <strong>${email.sender}</strong>
+          </div>
+          <div><strong>${email.subject}</strong></div>
+          <p class="muted small">${email.snippet}</p>
+        `;
+        card.addEventListener("click", () => loadEmail(email.id));
+        container.appendChild(card);
+      });
+    }
+
+    function renderSelectedEmail(email) {
+      el("email-subject").textContent = email.subject;
+      el("email-from").textContent = `${email.sender} -> ${email.recipients.join(", ")}`;
+      el("thread-pill").textContent = `Thread: ${email.thread_id}`;
+
+      const frame = el("email-frame");
+      const fallback = el("email-body");
+      const html = (email.body_html || "").trim();
+      if (html) {
+        frame.srcdoc = html;
+        fallback.classList.remove("is-visible");
+        fallback.textContent = "";
+      } else {
+        frame.srcdoc = "";
+        fallback.classList.add("is-visible");
+        fallback.textContent = email.body_text_clean || email.body_text || email.snippet;
+      }
+
+      el("draft-subject").value = `Re: ${email.subject}`;
+    }
+
+    async function loadHealth() {
+      const health = await api("/health");
+      el("provider-pill").textContent = `Provider: ${health.gmail_provider} | LLM: ${health.llm_base_url}`;
+    }
+
+    async function loadEmails() {
+      setStatus("Loading inbox...");
+      state.emails = await api("/emails");
+      renderEmailList();
+      if (state.emails.length > 0) {
+        await loadEmail(state.emails[0].id);
+      } else {
+        setStatus("No emails available.");
+      }
+    }
+
+    async function loadEmail(messageId) {
+      setStatus("Loading email...");
+      state.selectedEmail = await api(`/emails/${messageId}`);
+      state.currentDraft = null;
+      renderEmailList();
+      renderSelectedEmail(state.selectedEmail);
+      el("draft-body").value = "";
+      el("style-guide").textContent = "Not generated yet.";
+      setStatus("Email loaded.");
+    }
+
+    async function generateDraft() {
+      if (!state.selectedEmail) {
+        setStatus("Select an email first.", true);
+        return;
+      }
+      setStatus("Generating draft...");
+      const data = await api(`/emails/${state.selectedEmail.id}/draft`, { method: "POST" });
+      state.currentDraft = data.draft;
+      el("draft-subject").value = data.draft.subject;
+      el("draft-body").value = data.draft.reply_text;
+      el("style-guide").textContent = JSON.stringify(data.style_guide, null, 2);
+      setStatus("Draft generated.");
+    }
+
+    async function refineDraft() {
+      if (!state.selectedEmail) {
+        setStatus("Select an email first.", true);
+        return;
+      }
+      const instruction = el("refine-input").value.trim();
+      if (!instruction) {
+        setStatus("Enter a refine instruction first.", true);
+        return;
+      }
+      setStatus("Refining draft...");
+      const data = await api(`/emails/${state.selectedEmail.id}/refine`, {
+        method: "POST",
+        body: JSON.stringify({
+          draft: el("draft-body").value,
+          instruction,
+        }),
+      });
+      state.currentDraft = data.draft;
+      el("draft-subject").value = data.draft.subject;
+      el("draft-body").value = data.draft.reply_text;
+      setStatus("Draft refined.");
+    }
+
+    async function saveDraft() {
+      if (!state.selectedEmail) {
+        setStatus("Select an email first.", true);
+        return;
+      }
+      setStatus("Saving draft...");
+      const data = await api(`/emails/${state.selectedEmail.id}/save`, {
+        method: "POST",
+        body: JSON.stringify({
+          subject: el("draft-subject").value,
+          body_text: el("draft-body").value,
+          to: [state.selectedEmail.sender],
+          thread_id: state.selectedEmail.thread_id,
+          in_reply_to: state.selectedEmail.message_id_header,
+          references: state.selectedEmail.references,
+        }),
+      });
+      setStatus(`Draft saved as ${data.result.id || "draft"}.`);
+    }
+
+    el("refresh-btn").addEventListener("click", async () => {
+      try {
+        await loadHealth();
+        await loadEmails();
+      } catch (error) {
+        setStatus(error.message, true);
+      }
+    });
+    el("draft-btn").addEventListener("click", () => generateDraft().catch((error) => setStatus(error.message, true)));
+    el("refine-btn").addEventListener("click", () => refineDraft().catch((error) => setStatus(error.message, true)));
+    el("save-btn").addEventListener("click", () => saveDraft().catch((error) => setStatus(error.message, true)));
+
+    (async function init() {
+      try {
+        await loadHealth();
+        await loadEmails();
+      } catch (error) {
+        setStatus(error.message, true);
+      }
+    }());
+  </script>
+</body>
+</html>
